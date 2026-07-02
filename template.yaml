@@ -1,0 +1,76 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Products DynamoDB table provisioned with AWS SAM.
+  Demonstrates a primary key, non-key attributes, two Global Secondary
+  Indexes (GSIs), On-Demand billing, and a non-default table class.
+  Deployed per-environment (dev / prod) via SAM Pipelines + GitHub Actions.
+
+# ---------------------------------------------------------------------------
+# Parameters let one template produce different stacks. We pass Environment
+# in at deploy time (dev or prod) so the table is named per environment and
+# we never accidentally share one table between environments.
+# ---------------------------------------------------------------------------
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues:
+      - dev
+      - prod
+    Description: Deployment environment. Used to build the per-environment table name.
+
+Resources:
+  ProductsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "Products-${Environment}"
+      BillingMode: PAY_PER_REQUEST
+      TableClass: STANDARD_INFREQUENT_ACCESS
+      AttributeDefinitions:
+        - AttributeName: ProductId   # table primary key
+          AttributeType: S           # S = String
+        - AttributeName: Category    # GSI-1 partition key
+          AttributeType: S
+        - AttributeName: Brand       # GSI-2 partition key
+          AttributeType: S
+        - AttributeName: Price       # GSI-1 sort key
+          AttributeType: N           # N = Number
+
+      # The table's primary key: ProductId as the partition (HASH) key.
+      # No sort key (the lab says a sort key is optional).
+      KeySchema:
+        - AttributeName: ProductId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        # GSI-1: query all products in a Category, sorted by Price.
+        - IndexName: CategoryPriceIndex
+          KeySchema:
+            - AttributeName: Category
+              KeyType: HASH
+            - AttributeName: Price
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL      # copy all item attributes into the index
+        # GSI-2: query all products for a given Brand.
+        - IndexName: BrandIndex
+          KeySchema:
+            - AttributeName: Brand
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+
+      Tags:
+        - Key: Project
+          Value: sam-dynamodb-lab
+        - Key: Environment
+          Value: !Ref Environment
+
+# Outputs are printed after deploy and can be consumed by other stacks.
+Outputs:
+  TableName:
+    Description: Name of the Products DynamoDB table
+    Value: !Ref ProductsTable
+  TableArn:
+    Description: ARN of the Products DynamoDB table
+    Value: !GetAtt ProductsTable.Arn

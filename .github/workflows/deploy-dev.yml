@@ -1,0 +1,42 @@
+name: Deploy DEV
+
+# Environment-specific pipeline: runs ONLY for the develop branch.
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch: {}   # also allow manual runs from the Actions tab
+
+# OIDC requires id-token: write. contents: read is for actions/checkout.
+permissions:
+  id-token: write
+  contents: read
+
+# Never let two dev deploys race; a newer push cancels an in-flight one.
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build & deploy dev stack
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up the SAM CLI
+        uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+
+      - name: Assume AWS role via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::825765391206:role/products-pipeline-exec-dev
+          aws-region: eu-central-1
+
+      - name: sam build
+        run: sam build
+
+      - name: sam deploy (dev)
+        run: sam deploy --config-env dev --no-confirm-changeset --no-fail-on-empty-changeset

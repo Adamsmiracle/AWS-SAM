@@ -1,0 +1,35 @@
+# SAM configuration file.
+# Each [<name>.deploy.parameters] block is a named "config environment" you
+# select with:  sam deploy --config-env <name>
+# It stores the defaults so you don't retype long flags every deploy.
+version = 0.1
+
+# ---------------------------------------------------------------------------
+# DEV
+# ---------------------------------------------------------------------------
+[dev.deploy.parameters]
+stack_name = "products-ddb-dev"                              # CloudFormation stack name for dev
+s3_bucket = "sam-artifacts-products-dev-825765391206"        # dedicated dev artifact bucket
+s3_prefix = "products-ddb"                                   # folder prefix inside that bucket
+region = "eu-central-1"
+confirm_changeset = false                                    # don't pause to confirm (needed for CI)
+capabilities = "CAPABILITY_IAM"                              # ack that CFN may touch IAM (harmless if none)
+fail_on_empty_changeset = false                              # a no-op deploy should succeed, not error
+role_arn = "arn:aws:iam::825765391206:role/products-cfn-exec-dev"  # CFN builds resources AS this role
+parameter_overrides = "Environment=\"dev\""                  # -> template names the table Products-dev
+tags = "Project=\"sam-dynamodb-lab\" Environment=\"dev\""
+
+# ---------------------------------------------------------------------------
+# PROD
+# ---------------------------------------------------------------------------
+[prod.deploy.parameters]
+stack_name = "products-ddb-prod"
+s3_bucket = "sam-artifacts-products-prod-825765391206"       # dedicated prod artifact bucket
+s3_prefix = "products-ddb"
+region = "eu-central-1"
+confirm_changeset = false
+capabilities = "CAPABILITY_IAM"
+fail_on_empty_changeset = false
+role_arn = "arn:aws:iam::825765391206:role/products-cfn-exec-prod"  # CFN builds resources AS this role
+parameter_overrides = "Environment=\"prod\""                 # -> template names the table Products-prod
+tags = "Project=\"sam-dynamodb-lab\" Environment=\"prod\""
