@@ -1,9 +1,9 @@
-name: Deploy DEV
+name: Deploy PROD
 
-# Environment-specific pipeline: runs ONLY for the develop branch.
+# Environment-specific pipeline: lives ONLY on the prod branch.
 on:
   push:
-    branches: [develop]
+    branches: [prod]
   workflow_dispatch: {}   # also allow manual runs from the Actions tab
 
 # OIDC requires id-token: write. contents: read is for actions/checkout.
@@ -11,14 +11,14 @@ permissions:
   id-token: write
   contents: read
 
-# Never let two dev deploys race; a newer push cancels an in-flight one.
+# Never let two prod deploys race.
 concurrency:
-  group: deploy-dev
+  group: deploy-prod
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Build & deploy dev stack
+    name: Build & deploy prod stack
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -32,11 +32,11 @@ jobs:
       - name: Assume AWS role via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::825765391206:role/products-pipeline-exec-dev
+          role-to-assume: arn:aws:iam::825765391206:role/products-pipeline-exec-prod
           aws-region: eu-central-1
 
       - name: sam build
         run: sam build
 
-      - name: sam deploy (dev)
-        run: sam deploy --config-env dev --no-confirm-changeset --no-fail-on-empty-changeset
+      - name: sam deploy (prod)
+        run: sam deploy --config-env prod --no-confirm-changeset --no-fail-on-empty-changeset
