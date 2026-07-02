@@ -32,7 +32,7 @@ jobs:
       - name: Assume AWS role via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::825765391206:role/products-pipeline-exec-dev
+          role-to-assume: ${{ secrets.DYNAMO_SAM_DEV_ROLE }}
           aws-region: eu-central-1
 
       - name: sam build
